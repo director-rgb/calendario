@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    /* Estilos críticos para la exportación PDF */
+    .a4-canvas {
+      width: 794px !important;
+      height: 1123px !important;
+      max-height: 1123px !important;
+      min-height: 1123px !important;
+      box-sizing: border-box !important;
+      overflow: hidden !important;
+      page-break-after: always !important;
+      break-after: page !important;
+      break-inside: avoid !important;
+      position: relative;
+    }
+    .exporting-pdf {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 0 !important;
+      background: white !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+    .exporting-pdf .a4-canvas {
+      margin: 0 !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      border: none !important;
+    }
+    .exporting-pdf .a4-canvas:last-child {
+      page-break-after: auto !important;
+      break-after: auto !important;
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      body { background: white !important; margin: 0; -webkit-print-color-adjust: exact; }
+      .a4-canvas { margin: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 font-sans print:bg-slate-300 pb-20">
+
+  <header class="w-full bg-gradient-to-r from-rose-900 to-rose-700 text-white p-5 shadow-lg print:hidden mb-8">
+    <div class="max-w-7xl mx-auto flex items-center space-x-3">
+      <div class="bg-white/20 p-2 rounded-lg backdrop-blur-sm"><i data-lucide="sparkles" class="text-yellow-300"></i></div>
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">Edukayki AI Premium</h1>
+        <p class="text-rose-200 text-sm font-medium">Exportación Exacta A4</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="w-full max-w-7xl mx-auto px-4 flex flex-col gap-8 items-center">
+    
+    <section class="w-full max-w-4xl bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-slate-200 print:hidden">
+      <div class="flex items-center space-x-3 mb-6 pb-4 border-b border-slate-100">
+        <div class="bg-rose-100 p-2 rounded-xl text-rose-600"><i data-lucide="school"></i></div>
+        <h2 class="text-xl font-bold text-slate-800">Parámetros del Documento</h2>
+      </div>
+
+      <form id="app-form" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2">Institución Educativa (I.E.)</label>
+          <input type="text" id="institucion" required placeholder="Ej. I.E. 1234 San Juan" class="w-full p-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:ring-rose-500 outline-none">
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2">Nombre del Docente</label>
+          <input type="text" id="docente" required placeholder="Ej. Prof. María Gonzáles" class="w-full p-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:ring-rose-500 outline-none">
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2">Mes</label>
+          <select id="mes" class="w-full p-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:ring-rose-500 outline-none cursor-pointer"></select>
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2">Región del Perú</label>
+          <div class="relative">
+            <i data-lucide="map-pin" class="absolute left-3 top-3.5 h-5 w-5 text-slate-400 pointer-events-none"></i>
+            <select id="region" class="w-full pl-10 p-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:ring-rose-500 outline-none cursor-pointer"></select>
+          </div>
+        </div>
+        
+        <div class="md:col-span-2">
+          <label class="block text-sm font-bold text-slate-700 mb-2">Escudo / Logo Institucional</label>
+          <label id="logo-label" class="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed rounded-xl cursor-pointer transition-all border-slate-300 bg-slate-50 hover:bg-slate-100">
+            <div id="logo-text" class="flex items-center text-slate-500 font-medium"><i data-lucide="upload" class="mr-2"></i> Subir imagen (PNG/JPG)</div>
+            <input type="file" id="logo-input" class="hidden" accept="image/*">
+          </label>
+        </div>
+
+        <div class="md:col-span-2">
+          <button type="submit" id="btn-submit" disabled class="w-full bg-slate-900 text-white font-bold py-4 px-4 rounded-xl hover:bg-rose-700 transition-all disabled:opacity-50 flex items-center justify-center text-lg">
+            <i data-lucide="sparkles" class="mr-3 h-6 w-6 text-rose-300"></i> <span id="btn-text">Crear Documento Exacto</span>
+          </button>
+        </div>
+        
+        <div id="error-box" class="md:col-span-2 p-4 bg-red-100 text-red-700 rounded-xl font-medium hidden items-center"></div>
+      </form>
+    </section>
+
+    <div id="toolbar" class="w-full max-w-[794px] hidden justify-between items-center bg-white p-4 rounded-2xl shadow-sm border border-slate-200 print:hidden sticky top-4 z-50">
+      <div class="flex items-center text-emerald-600 font-bold text-sm">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 mr-2 animate-pulse"></span> Márgenes Protegidos (A4)
+      </div>
+      <div class="flex items-center gap-3">
+        <button onclick="window.print()" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl hover:bg-slate-200 flex items-center">
+          <i data-lucide="printer" class="mr-2 w-4 h-4"></i> Imprimir
+        </button>
+        <button id="btn-download" class="px-5 py-2 bg-rose-600 text-white font-bold rounded-xl hover:bg-rose-700 shadow-md flex items-center">
+          <i data-lucide="download" class="mr-2 w-4 h-4"></i> Descargar PDF
+        </button>
+      </div>
+    </div>
+
+    <div class="w-full max-w-full overflow-x-auto pb-8 print:pb-0 flex justify-center bg-transparent pt-8 print:pt-0">
+      <div id="calendario-pdf" class="bg-transparent block">
+        <div id="empty-state" class="a4-canvas bg-white shadow-xl flex flex-col items-center justify-center opacity-60 print:hidden mx-auto">
+          <i data-lucide="calendar" class="w-32 h-32 mb-6 text-slate-200"></i>
+          <h3 class="text-2xl font-bold text-slate-400">Lienzo A4 (794x1123px)</h3>
+          <p class="text-slate-400">Márgenes físicos asegurados.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Variables Globales
+    let logoBase64 = null;
+    
+    // AQUÍ DEBES PEGAR TU CLAVE DE GOOGLE ENTRE LAS COMILLAS
+    let apiKey = "AIzaSyA7ley3nQ7Q-owzNLiqMNsyNV4P7PxgqHE"; 
+
+    const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+    const regiones = ['Amazonas', 'Áncash', 'Apurímac', 'Arequipa', 'Ayacucho', 'Cajamarca', 'Callao', 'Cusco', 'Huancavelica', 'Huánuco', 'Ica', 'Junín', 'La Libertad', 'Lambayeque', 'Lima', 'Loreto', 'Madre de Dios', 'Moquegua', 'Pasco', 'Piura', 'Puno', 'San Martín', 'Tacna', 'Tumbes', 'Ucayali'];
+
+    // Inicializar UI
+    document.getElementById('mes').innerHTML = meses.map(m => `<option value="${m}">${m}</option>`).join('');
+    document.getElementById('region').innerHTML = regiones.map(r => `<option ${r === 'Lima' ? 'selected' : ''} value="${r}">${r}</option>`).join('');
+    lucide.createIcons();
+
+    // Validar Formulario
+    const form = document.getElementById('app-form');
+    const inputInst = document.getElementById('institucion');
+    const inputDoc = document.getElementById('docente');
+    const btnSubmit = document.getElementById('btn-submit');
+    
+    const checkValid = () => { btnSubmit.disabled = !(inputInst.value.trim() && inputDoc.value.trim()); };
+    inputInst.addEventListener('input', checkValid);
+    inputDoc.addEventListener('input', checkValid);
+
+    // Cargar Logo
+    document.getElementById('logo-input').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          logoBase64 = reader.result;
+          const label = document.getElementById('logo-label');
+          label.className = "flex flex-col items-center justify-center w-full h-24 border-2 border-dashed rounded-xl cursor-pointer transition-all border-emerald-400 bg-emerald-50";
+          document.getElementById('logo-text').innerHTML = `<i data-lucide="check-circle-2" class="mr-2 text-emerald-600"></i> <span class="text-emerald-600 font-bold">Logo cargado</span>`;
+          lucide.createIcons();
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    // Helper: Petición con reintentos
+    async function fetchWithRetry(url, options, retries = 4, delay = 2000) {
+      try {
+        const res = await fetch(url, options);
+        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+        return res;
+      } catch (err) {
+        if (retries > 0) {
+          await new Promise(res => setTimeout(res, delay));
+          return fetchWithRetry(url, options, retries - 1, delay * 1.5);
+        }
+        throw err;
+      }
+    }
+
+    // Proceso Principal
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errorBox = document.getElementById('error-box');
+      errorBox.classList.add('hidden');
+      document.getElementById('toolbar').classList.remove('flex');
+      document.getElementById('toolbar').classList.add('hidden');
+      
+      const institucion = inputInst.value.trim();
+      const docente = inputDoc.value.trim();
+      const mes = document.getElementById('mes').value;
+      const region = document.getElementById('region').value;
+
+      btnSubmit.disabled = true;
+      document.getElementById('btn-text').innerText = 'Analizando pedagogía...';
+
+      try {
+        // 1. Generar Textos (Gemini)
+        document.getElementById('btn-text').innerText = `Redactando fechas de ${mes}...`;
+        const textPrompt = `Actúa como experto pedagogo peruano. Calendario cívico escolar Perú mes ${mes}, región ${region}. Provee fechas exactas, títulos, descripción (MAX 35 palabras), curiosidad (MAX 20 palabras), dato_extra (MAX 20 palabras) y un emoji.`;
+        const textResponse = await fetchWithRetry(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: textPrompt }] }],
+            generationConfig: {
+              temperature: 0.2, responseMimeType: "application/json",
+              responseSchema: {
+                type: "OBJECT", properties: {
+                  eventos: {
+                    type: "ARRAY", items: {
+                      type: "OBJECT", properties: {
+                        fecha: { type: "STRING" }, titulo: { type: "STRING" }, descripcion: { type: "STRING" },
+                        curiosidad: { type: "STRING" }, dato_extra: { type: "STRING" }, icono: { type: "STRING" }
+                      }, required: ["fecha", "titulo", "descripcion", "curiosidad", "dato_extra", "icono"]
+                    }
+                  }
+                }, required: ["eventos"]
+              }
+            }
+          })
+        });
+
+        const textData = await textResponse.json();
+        let eventos = JSON.parse(textData.candidates[0].content.parts[0].text).eventos;
+
+        // 2. Renderizar UI Base
+        document.getElementById('empty-state').style.display = 'none';
+        const pdfContainer = document.getElementById('calendario-pdf');
+        pdfContainer.innerHTML = ''; // Limpiar
+
+        const totalPages = eventos.length + 1;
+        
+        // Helper para pintar encabezado/pie
+        const renderHeader = () => `
+          <div class="w-full h-[100px] border-b-4 border-rose-900 flex justify-between items-end pb-[15px] shrink-0">
+            <div class="flex items-center overflow-hidden">
+              ${logoBase64 ? `<img src="${logoBase64}" class="h-[70px] w-auto object-contain mr-[20px] shrink-0" />` : `<div class="h-[70px] w-[70px] bg-slate-50 border-2 border-dashed border-slate-300 flex items-center justify-center mr-[20px] rounded-[10px] shrink-0"><i data-lucide="school" class="w-[30px] h-[30px] text-slate-300"></i></div>`}
+              <div class="overflow-hidden">
+                <h2 class="text-[28px] font-black text-slate-900 leading-none truncate">Calendario <span class="text-rose-700">Cívico</span></h2>
+                <div class="mt-[5px] text-slate-600 text-[14px] font-bold uppercase tracking-widest truncate">${institucion.substring(0, 45)}</div>
+              </div>
+            </div>
+            <div class="text-right pb-[5px] shrink-0 ml-[20px]"><p class="text-rose-900 text-[24px] font-black leading-none uppercase">Edukayki</p></div>
+          </div>
+        `;
+        const renderFooter = (page) => `
+          <div class="w-full h-[50px] mt-[10px] border-t-2 border-slate-200 flex justify-between items-end text-[14px] text-slate-500 font-medium shrink-0 pb-[10px]">
+            <p class="truncate w-1/3">Docente: <span class="font-bold text-slate-800">${docente}</span></p>
+            <p class="font-bold text-slate-800 text-center w-1/3">${mes} - Región ${region}</p>
+            <p class="text-right w-1/3">Pág. ${page} de ${totalPages}</p>
+          </div>
+        `;
+
+        // Añadir Portada
+        pdfContainer.innerHTML += `
+          <div class="a4-canvas bg-white shadow-xl mx-auto mb-[30px] print:mb-0 print:shadow-none">
+            <div class="w-full h-full p-[50px] box-border flex flex-col">
+              ${renderHeader()}
+              <div class="flex-1 w-full flex flex-col items-center justify-center py-[20px] overflow-hidden">
+                <div class="text-center mb-[30px] shrink-0">
+                  <h1 class="text-[48px] font-black text-rose-900 leading-none mb-[10px] tracking-tight uppercase">Mes de ${mes}</h1>
+                  <div class="bg-rose-50 text-rose-800 px-[24px] py-[8px] rounded-full font-bold text-[18px] inline-block border border-rose-100 uppercase tracking-wide">Región ${region}</div>
+                </div>
+                <div id="img-portada" class="w-full flex-1 max-h-[600px] bg-slate-50 border-2 border-slate-100 rounded-[30px] p-[20px] flex items-center justify-center shadow-inner overflow-hidden text-slate-300 font-bold text-[20px]">Ilustrando portada...</div>
+              </div>
+              ${renderFooter(1)}
+            </div>
+          </div>
+        `;
+
+        // Añadir Eventos
+        eventos.forEach((ev, i) => {
+          pdfContainer.innerHTML += `
+            <div class="a4-canvas pdf-page-break bg-white shadow-xl mx-auto mb-[30px] print:mb-0 print:shadow-none">
+              <div class="w-full h-full p-[50px] box-border flex flex-col">
+                ${renderHeader()}
+                <div class="flex-1 w-full flex flex-col py-[20px] overflow-hidden">
+                  <div class="text-center mb-[20px] shrink-0 flex flex-col justify-center items-center">
+                    <div class="inline-block bg-slate-800 text-white px-[20px] py-[6px] rounded-[15px] font-black text-[18px] mb-[10px] shadow-md">
+                      <span class="mr-[10px] text-[24px]">${ev.icono}</span>${ev.fecha}
+                    </div>
+                    <h3 class="text-[32px] font-black text-slate-900 leading-tight">${ev.titulo}</h3>
+                  </div>
+                  <div id="img-ev-${i}" class="w-full h-[380px] shrink-0 bg-slate-50 border border-slate-100 rounded-[25px] p-[15px] flex items-center justify-center shadow-inner mb-[20px] text-rose-400 font-bold text-[18px]">Pintando lienzo...</div>
+                  <div class="flex-1 flex flex-col justify-between overflow-hidden">
+                    <p class="text-[18px] text-slate-700 leading-relaxed text-justify font-medium px-[5px] shrink-0">${ev.descripcion}</p>
+                    <div class="grid grid-cols-2 gap-[20px] mt-[15px] flex-1">
+                      <div class="bg-amber-50/80 p-[20px] rounded-[20px] border border-amber-200 shadow-sm flex flex-col overflow-hidden">
+                        <h4 class="flex items-center text-amber-900 font-black text-[16px] uppercase mb-[10px] shrink-0">Curiosidad</h4>
+                        <p class="text-amber-900/90 text-[15px] leading-snug overflow-hidden">${ev.curiosidad}</p>
+                      </div>
+                      <div class="bg-indigo-50/80 p-[20px] rounded-[20px] border border-indigo-200 shadow-sm flex flex-col overflow-hidden">
+                        <h4 class="flex items-center text-indigo-900 font-black text-[16px] uppercase mb-[10px] shrink-0">Dato Escolar</h4>
+                        <p class="text-indigo-900/90 text-[15px] leading-snug overflow-hidden">${ev.dato_extra}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                ${renderFooter(i + 2)}
+              </div>
+            </div>
+          `;
+        });
+        lucide.createIcons();
+
+        // 3. Generar Imágenes en 2do Plano (Imagen API)
+        const fetchImage = async (prompt) => {
+          const res = await fetchWithRetry(`https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ instances: { prompt }, parameters: { sampleCount: 1 } })
+          });
+          const data = await res.json();
+          return `data:image/png;base64,${data.predictions[0].bytesBase64Encoded}`;
+        };
+
+        document.getElementById('btn-text').innerText = `Pintando portada...`;
+        const coverB64 = await fetchImage(`Ilustración infantil acuarela, región ${region}, Perú mes de ${mes}. Sin texto.`);
+        document.getElementById('img-portada').innerHTML = `<img src="${coverB64}" class="w-full h-full object-contain" />`;
+
+        for (let i = 0; i < eventos.length; i++) {
+          document.getElementById('btn-text').innerText = `Pintando lienzo ${i+1}/${eventos.length}...`;
+          const evB64 = await fetchImage(`Ilustración infantil acuarela. Tema: "${eventos[i].titulo}". Sin texto.`);
+          document.getElementById(`img-ev-${i}`).innerHTML = `<img src="${evB64}" class="w-full h-full object-contain drop-shadow-sm rounded-[15px]" />`;
+        }
+
+        document.getElementById('btn-text').innerText = '¡Documento Listo!';
+        document.getElementById('toolbar').classList.remove('hidden');
+        document.getElementById('toolbar').classList.add('flex');
+        setTimeout(() => { document.getElementById('btn-text').innerText = 'Crear Documento Exacto'; btnSubmit.disabled = false; }, 2000);
+
+      } catch (err) {
+        console.error(err);
+        errorBox.innerHTML = `<i data-lucide="alert-circle" class="mr-2"></i> Error de conexión con la IA. Asegúrate de haber puesto tu API Key en el código.`;
+        errorBox.classList.remove('hidden');
+        errorBox.classList.add('flex');
+        document.getElementById('btn-text').innerText = 'Crear Documento Exacto';
+        btnSubmit.disabled = false;
+        lucide.createIcons();
+      }
+    });
+
+    // Descargar PDF
+    document.getElementById('btn-download').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-download');
+      btn.innerHTML = 'Generando PDF...';
+      const element = document.getElementById('calendario-pdf');
+      element.classList.add('exporting-pdf');
+      
+      const opt = {
+        margin: 0, filename: `Calendario.pdf`, image: { type: 'jpeg', quality: 1 },
+        html2canvas: { scale: 2, useCORS: true, letterRendering: true, scrollY: 0, windowWidth: 794 },
+        jsPDF: { unit: 'px', format: [794, 1123], orientation: 'portrait' },
+        pagebreak: { mode: ['css'], before: '.pdf-page-break' }
+      };
+      
+      await window.html2pdf().set(opt).from(element).save();
+      element.classList.remove('exporting-pdf');
+      btn.innerHTML = '<i data-lucide="download" class="mr-2 w-4 h-4"></i> Descargar PDF';
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
